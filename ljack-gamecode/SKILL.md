@@ -1,8 +1,9 @@
 ---
 name: ljack-gamecode
 description: >-
-  엘잭 게임코드 프로토콜 (LJack GameCode Protocol, v1.3.0): 계층 격리, 계약 선행(Contract-First),
-  마일스톤 연속 완주, 미세조정 슬라이더 샘플 Fast-Path 및 멀티모달 AI 에셋 브릿지 기반 TypeScript/ESM·HTML5(Canvas/DOM) 게임 아키텍처 하네스.
+  엘잭 게임코드 프로토콜 (LJack GameCode Protocol, v1.5.0): 계층 격리, 계약 선행(Contract-First),
+  계약 선행 멀티 에이전트 병렬 오케스트레이션(SSOT 계약·파일 소유권 격리·공유 자원 순차화),
+  마일스톤 연속 완주, 유저 관점 피드백 트리아지(의도/수정 분류·체크리스트 합의·반복 수정 루프), 미세조정 슬라이더 샘플 Fast-Path 및 멀티모달 AI 에셋 브릿지 기반 TypeScript/ESM·HTML5(Canvas/DOM) 게임 아키텍처 하네스.
   사용자가 'ljack-gamecode', '게임코드', '게임 코드 하네스', '레이어 격리', 'aiPromptHint', '에셋 매니페스트',
   'Contract First', '스파게티 방지' 등을 요청하거나,
   src/logic 내 브라우저 미디어 API 차단, 마일스톤 단위 계층 순차 구현, 외부 AI 도구(Gemini Nano Banana/Batch, ComfyUI/SDXL, PixelLab, Recraft, ElevenLabs, Suno 등) 프롬프트 연동 및
@@ -10,12 +11,21 @@ description: >-
 ---
 
 # 엘잭 게임코드 프로토콜 (LJack GameCode Protocol)
-## 계층 격리 · 마일스톤 연속 완주 · 멀티모달 에셋 브릿지 TypeScript/ESM·HTML5 하네스 (v1.3.0)
+## 계층 격리 · 마일스톤 연속 완주 · 멀티모달 에셋 브릿지 TypeScript/ESM·HTML5 하네스 (v1.5.0)
 
 > **💡 시스템 지침 (System Directive)**:  
 > 본 프로토콜은 TypeScript/ESM(`.js + JSDoc`) 및 HTML5(Canvas + DOM/CSS 하이브리드) 게임 개발 시 **스파게티 코드 양산**, **`src/logic/`의 브라우저 API 오염**, **임의 파일 경로 하드코딩**을 차단하기 위한 **아키텍처 경계 하네스(Architecture Boundary Harness)**입니다.  
 >
 > **실행 속도 & 깊이 원칙**: 계층을 분리한다는 이유로 2~3개 파일만 고치고 작업을 조기 종료하지 마십시오. 활성화된 **마일스톤(또는 기능 단위)** 전체가 동작하고 테스트를 통과할 때까지 `계약(specs) ➔ 순수 로직(src/logic) ➔ 뷰/오디오(src/view) ➔ 검증` 흐름을 **중단 없이 연속 완주**합니다. (`ljack-game`과 병행 시 게임 볼륨/Phase 규율은 `ljack-game`을 따르며, `ljack-skill`은 중복 호출하지 않습니다.)
+>
+> **🤝 계약 선행 멀티 에이전트 병렬 오케스트레이션 (Contract-First Multi-Agent Parallelism)**:  
+> 다수의 게임 도메인(예: 보스·몬스터·아이템·스킬)을 동시에 확장할 때는 먼저 코드 선조사 및 순차 인터뷰(`/plan` + `/grill-me`)로 방향을 잠그고, 메인 에이전트가 `specs/`(타입·매니페스트·진행 곡선 SSOT) 계약을 먼저 고정한 뒤 도메인별 전문 서브에이전트를 병렬 배치합니다. 각 서브에이전트는 **독점 배정된 도메인 파일(`src/logic/<domain>`, `src/view/<domain>`, `data/<domain>.json`)만 수정**하고 공유 진입점(`EventBus`, `AssetHarness`, 메인 루프, 테스트)은 수정하지 않으며, GPU/브라우저 E2E·공유 저장소 테스트는 동시 실행하지 않습니다. 완료 리포트를 취합해 메인 에이전트가 순차 에셋 빌드·공유 파일 통합·`layer_guard.py --strict`·순차 E2E/시각 스냅샷 검수 및 UI 보정까지 완결합니다.
+>
+> **🔍 유저 피드백 트리아지 & 반복 수정 루프 (Feedback Triage & Fix Loop)**:  
+> 유저 테스트나 화면 E2E 점검 피드백을 반영할 때도 계층 격리를 유지한 채 3단계 루프로 해결합니다:  
+> **① 의도/수정 분류:** 피드백을 **의도된 사양(유지)** 과 **수정 필요 항목(UX·로직·레이아웃 결함)** 으로 나눕니다.  
+> **② 해결책 질의 및 체크리스트 합의:** 기획·UX 선택지가 갈리는 항목은 순차 질문(`/grill-me`·`ask_question`)으로 구체적 해결안과 보류 항목을 확정하고, 계층 영향 범위(`specs` / `src/logic` / `src/view`)가 명시된 **체크리스트 아티팩트**로 잠급니다.  
+> **③ 계층 순차 구현·검증·수정 반복:** 체크리스트 단계마다 `specs ➔ src/logic ➔ src/view ➔ 헤드리스 테스트 + layer_guard.py --strict + 실제 브라우저/스크린샷 검수`를 돌리고, 오류나 레이아웃 깨짐이 사라질 때까지 반복 수정합니다.
 >
 > **⚡ 미세조정 Fast-Path (Interactive Slider Sample First)**:  
 > 사용자가 신규 시스템이나 아키텍처 추가가 아니라 **물리·타이밍·이펙트 강도·레이아웃 수치 등의 미세조정(Fine-Tuning)**을 요청했다고 판단되는 경우에는 `specs/` ➔ `src/logic/` ➔ `src/view/` ➔ `layer_guard` 전체 적용 과정을 거치지 않습니다. 즉시 대상 파라미터를 `<input type="range">` 슬라이더로 실시간 조작·확인할 수 있는 **단일 인터랙티브 HTML/Canvas 튜닝 샘플**(`generative_ui` 지원 시 인라인 위젯/아티팩트, 수치 리드아웃·초기화·JSON 복사 포함)을 먼저 출력하고, 사용자가 수치를 확정한 뒤에만 본 코드(`specs/`·`src/`)에 반영하고 `layer_guard.py --strict` 검증을 수행합니다.
@@ -26,7 +36,7 @@ description: >-
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
-│                 LJack GameCode 3대 제어 메커니즘 (v1.3.0)               │
+│                 LJack GameCode 3대 제어 메커니즘 (v1.5.0)               │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 1. 레이어 강제 격리 (Layer Isolation Guard)                            │
 │    - src/logic/ 내부에서 window, Canvas, AudioContext 등 DOM/미디어 API │
@@ -98,6 +108,35 @@ description: >-
 ```
 
 - **계층 분리 vs 연속 실행**: 한 번의 턴에서 2~3개 파일만 고치고 사용자에게 턴을 넘기지 마십시오. 내부 편집 순서만 `specs/` ➔ `src/logic/` ➔ `src/view/` ➔ `tests/`로 엄격히 지키되, **요청된 마일스톤이 완전히 플레이·검증 가능할 때까지 한 흐름으로 완결**합니다.
+
+### 다중 도메인 병렬 오케스트레이션 (Contract-First Multi-Agent Parallelism)
+
+```text
+[1. 선조사 & 순차 인터뷰] 코드베이스 현황/누락 파악 ➔ /plan + /grill-me로 파일 소유권 매트릭스 승인
+         ↓
+[2. SSOT 계약 선고정 (메인)] specs/types.ts · specs/asset_manifest.json · 공용 진행 곡선/시그널 규약 잠금
+         ↓
+[3. 도메인별 병렬 구현 (서브에이전트)]
+  - 각 에이전트는 배정된 전용 도메인 파일만 수정 (공유 진입점/AssetHarness/EventBus/테스트 수정 금지)
+  - GPU 프리렌더·브라우저 E2E·공유 저장소 테스트 동시 실행 금지 (정적 검증 + 통합 API 리포트 제출)
+         ↓
+[4. 메인 순차 통합 & 검증 루프]
+  순차 에셋 빌드 ➔ 공유 파일 일괄 통합 & 순환 참조 해소
+  ➔ scripts/layer_guard.py --strict + 헤드리스/E2E 순차 실행 + 스크린샷 직접 검수 & UI 보정
+```
+
+### 유저 피드백 기반 수정 사이클 (Feedback-Driven Iteration)
+
+```text
+[1. 의도/수정 분류] 유저 테스트·시각 리뷰 결과를 '의도된 사양(유지)' vs '수정 필요 결함'으로 구분
+         ↓
+[2. 해결책 합의] 모호한 항목은 순차 질의(/grill-me)로 구체적 수정안·보류 확정 ➔ 체크리스트 아티팩트 고정
+         ↓
+[3. 계층 순차 구현·검증 반복]
+  Phase별 specs/ ➔ src/logic/ ➔ src/view/ 수정
+  ➔ 헤드리스 테스트 + layer_guard.py --strict + 실제 브라우저/스크린샷 UI 검수
+  ➔ 잔여 결함 발견 시 재수정 루프 ➔ 결함 0건 및 체크리스트 완료 보고
+```
 
 ---
 
