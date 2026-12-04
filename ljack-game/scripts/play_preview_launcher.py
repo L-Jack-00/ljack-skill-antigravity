@@ -29,6 +29,7 @@ def detect_engine_and_inspect(game_dir: str):
     print(f"[*] Target Directory: {game_dir}")
 
     is_godot = os.path.isfile(os.path.join(game_dir, "project.godot"))
+    is_love2d = os.path.isfile(os.path.join(game_dir, "main.lua"))
     is_tauri = os.path.isfile(os.path.join(game_dir, "index.html")) or os.path.isdir(os.path.join(game_dir, "src-tauri"))
     is_pygame = os.path.isfile(os.path.join(game_dir, "run_game.py")) or os.path.isfile(os.path.join(game_dir, "src", "core", "state.py"))
 
@@ -40,6 +41,12 @@ def detect_engine_and_inspect(game_dir: str):
         engine_name = "Godot Engine 4.x (GDScript)"
         launch_cmd = f"godot --path \"{game_dir}\""
         state_file = os.path.join(game_dir, "scripts", "core", "state.gd")
+    elif is_love2d:
+        engine_name = "LÖVE / Love2D (Lua)"
+        launch_cmd = f"love \"{game_dir}\""
+        state_file = os.path.join(game_dir, "data", "ui_layout.json")
+        if not os.path.isfile(state_file):
+            state_file = os.path.join(game_dir, "src", "core", "sim.lua")
     elif is_tauri:
         engine_name = "Tauri + HTML5 / Canvas"
         launch_cmd = f"cd \"{game_dir}\" && (npm run tauri dev || npx serve .)"

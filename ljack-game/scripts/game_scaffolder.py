@@ -4,14 +4,15 @@
 [LJack Game Protocol v1.6.0] Multi-Engine Game Scaffolder
 =========================================================
 Instantly generates structured Game Harness scaffolding
-across 4 major engine ecosystems:
+across 5 major engine ecosystems:
   1. Pygame (Python 2D / 2.5D with F1 Live Tuner, Audio Safety & Dummy Headless Guard)
   2. Tauri + HTML5 (Canvas / WebGL with Accumulator Loop, WebAudio Gesture Guard & Node Headless Runner)
   3. Godot Engine 4.x (GDScript with Headless 10k-Tick Rig, AudioServer Bus & CanvasLayer F1 Tuner)
   4. Rust + Python Hybrid (High-Speed Rust Core Simulation + Python Pygame Display & Audio Rig)
+  5. LÖVE / Love2D (Pure Lua 60Hz Core + data/ui_layout.json F1/F2/F5 Tuner + Tiled .tmj Map)
 
 Usage:
-    python game_scaffolder.py <target_dir> --type pygame|tauri|godot|rust_pygame [--title "MyGame"]
+    python game_scaffolder.py <target_dir> --type pygame|tauri|godot|rust_pygame|love2d [--title "MyGame"]
 """
 
 import os
@@ -1048,6 +1049,591 @@ pygame.quit()
             os.path.join(target_dir, "README.md"): f"# {game_title} (Rust Core + Pygame)\n\nHybrid game architecture separating a deterministic Rust simulation engine (`core_rust/`) from the Pygame interface layer.\n\n## Build Rust Core\n```bash\ncd core_rust\ncargo build --release\n```\n\n## Run Headless Test\n```bash\npython tests/test_sim_headless.py\n```\n\n## Run Game\n```bash\npython run_game.py\n```",
         }
 
+    elif engine_type == "love2d":
+        os.makedirs(os.path.join(target_dir, "src", "core"), exist_ok=True)
+        os.makedirs(os.path.join(target_dir, "data"), exist_ok=True)
+        os.makedirs(os.path.join(target_dir, "maps"), exist_ok=True)
+        os.makedirs(os.path.join(target_dir, "locales"), exist_ok=True)
+        os.makedirs(os.path.join(target_dir, "tests"), exist_ok=True)
+
+        conf_lua = f'''function love.conf(t)
+    t.identity = "{game_title.lower().replace(" ", "_")}"
+    t.window.title = "{game_title}"
+    t.window.width = 960
+    t.window.height = 540
+    t.window.resizable = true
+end
+'''
+        sim_lua = '''-- Pure Lua 60Hz deterministic simulation (no Love2D dependency)
+local Sim = {}
+
+function Sim.new_world(cfg, platforms)
+    cfg = cfg or {}
+    return {
+        tick_count = 0,
+        gravity = cfg.gravity or 980.0,
+        speed = cfg.speed or 240.0,
+        jump_strength = cfg.jump_strength or -460.0,
+        coyote_max = cfg.coyote_max or 0.10,
+        jump_buffer_max = cfg.jump_buffer_max or 0.10,
+        bounds = { w = 960, h = 540 },
+        player = {
+            x = 120, y = 320, vx = 0, vy = 0, w = 28, h = 42,
+            grounded = false, coyote_timer = 0, jump_buffer = 0
+        },
+        platforms = platforms or {
+            { x = 0, y = 480, w = 960, h = 60 },
+            { x = 220, y = 380, w = 160, h = 24 },
+            { x = 480, y = 290, w = 160, h = 24 },
+        },
+    }
+end
+
+function Sim.step_tick(world, inputs, dt)
+    world.tick_count = world.tick_count + 1
+    local p = world.player
+    local move = 0
+    if inputs.left then move = move - 1 end
+    if inputs.right then move = move + 1 end
+    p.vx = move * world.speed
+    p.x = p.x + p.vx * dt
+
+    if p.grounded then
+        p.coyote_timer = world.coyote_max
+    else
+        p.coyote_timer = math.max(0, p.coyote_timer - dt)
+    end
+
+    if inputs.jump_pressed then
+        p.jump_buffer = world.jump_buffer_max
+    else
+        p.jump_buffer = math.max(0, p.jump_buffer - dt)
+    end
+
+    if p.jump_buffer > 0 and (p.grounded or p.coyote_timer > 0) then
+        p.vy = world.jump_strength
+        p.grounded = false
+        p.coyote_timer = 0
+        p.jump_buffer = 0
+    end
+
+    local prev_bottom = p.y + p.h
+    p.vy = p.vy + world.gravity * dt
+    p.y = p.y + p.vy * dt
+    p.grounded = false
+
+    for _, plat in ipairs(world.platforms) do
+        if p.vy >= 0 then
+            local curr_bottom = p.y + p.h
+            if prev_bottom <= plat.y + 6 and curr_bottom >= plat.y then
+                if p.x + p.w > plat.x and p.x < plat.x + plat.w then
+                    p.y = plat.y - p.h
+                    p.vy = 0
+                    p.grounded = true
+                    break
+                end
+            end
+        end
+    end
+
+    p.x = math.max(0, math.min(p.x, world.bounds.w - p.w))
+    return world
+end
+
+return Sim
+'''
+        json_lua = '''-- Minimal pure-Lua JSON codec for ui_layout.json and Tiled .tmj files
+local Json = {}
+
+local function skip_ws(s, i)
+    while i <= #s do
+        local c = s:sub(i, i)
+        if c ~= " " and c ~= "\\t" and c ~= "\\r" and c ~= "\\n" then break end
+        i = i + 1
+    end
+    return i
+end
+
+local parse_val
+
+local function parse_str(s, i)
+    i = i + 1
+    local out = {}
+    while i <= #s do
+        local c = s:sub(i, i)
+        if c == '"' then return table.concat(out), i + 1 end
+        if c == "\\\\" then
+            local n = s:sub(i + 1, i + 1)
+            local map = { n = "\\n", r = "\\r", t = "\\t", ['"'] = '"', ["\\\\"] = "\\\\", ["/"] = "/" }
+            out[#out + 1] = map[n] or n
+            i = i + 2
+        else
+            out[#out + 1] = c
+            i = i + 1
+        end
+    end
+    error("Unterminated JSON string")
+end
+
+local function parse_num(s, i)
+    local j = i
+    while j <= #s and s:sub(j, j):match("[%d%.eE%+%-]") do j = j + 1 end
+    return tonumber(s:sub(i, j - 1)), j
+end
+
+local function parse_arr(s, i)
+    i = skip_ws(s, i + 1)
+    local arr = {}
+    if s:sub(i, i) == "]" then return arr, i + 1 end
+    while i <= #s do
+        local v
+        v, i = parse_val(s, i)
+        arr[#arr + 1] = v
+        i = skip_ws(s, i)
+        local c = s:sub(i, i)
+        if c == "]" then return arr, i + 1 end
+        if c == "," then i = skip_ws(s, i + 1) else error("Expected , or ]") end
+    end
+    error("Unterminated array")
+end
+
+local function parse_obj(s, i)
+    i = skip_ws(s, i + 1)
+    local obj = {}
+    if s:sub(i, i) == "}" then return obj, i + 1 end
+    while i <= #s do
+        local k, v
+        k, i = parse_str(s, i)
+        i = skip_ws(s, i)
+        if s:sub(i, i) ~= ":" then error("Expected :") end
+        v, i = parse_val(s, skip_ws(s, i + 1))
+        obj[k] = v
+        i = skip_ws(s, i)
+        local c = s:sub(i, i)
+        if c == "}" then return obj, i + 1 end
+        if c == "," then i = skip_ws(s, i + 1) else error("Expected , or }") end
+    end
+    error("Unterminated object")
+end
+
+parse_val = function(s, i)
+    i = skip_ws(s, i)
+    local c = s:sub(i, i)
+    if c == '"' then return parse_str(s, i)
+    elseif c == "{" then return parse_obj(s, i)
+    elseif c == "[" then return parse_arr(s, i)
+    elseif s:sub(i, i + 3) == "true" then return true, i + 4
+    elseif s:sub(i, i + 4) == "false" then return false, i + 5
+    elseif s:sub(i, i + 3) == "null" then return nil, i + 4
+    else return parse_num(s, i)
+    end
+end
+
+function Json.decode(s)
+    local val, _ = parse_val(s, 1)
+    return val
+end
+
+local function is_array(t)
+    local n = 0
+    for k, _ in pairs(t) do
+        if type(k) ~= "number" then return false end
+        n = n + 1
+    end
+    return n == #t
+end
+
+function Json.encode(v, indent)
+    indent = indent or 0
+    local pad = string.rep("  ", indent)
+    local tv = type(v)
+    if tv == "nil" then return "null"
+    elseif tv == "boolean" or tv == "number" then return tostring(v)
+    elseif tv == "string" then
+        return '"' .. v:gsub("\\\\", "\\\\\\\\"):gsub('"', '\\\\"'):gsub("\\n", "\\\\n") .. '"'
+    elseif tv == "table" then
+        local parts = {}
+        if is_array(v) then
+            for _, item in ipairs(v) do parts[#parts + 1] = Json.encode(item, indent + 1) end
+            return "[" .. table.concat(parts, ", ") .. "]"
+        else
+            local keys = {}
+            for k in pairs(v) do keys[#keys + 1] = k end
+            table.sort(keys)
+            for _, k in ipairs(keys) do
+                parts[#parts + 1] = string.rep("  ", indent + 1) .. Json.encode(tostring(k)) .. ": " .. Json.encode(v[k], indent + 1)
+            end
+            return "{\\n" .. table.concat(parts, ",\\n") .. "\\n" .. pad .. "}"
+        end
+    end
+    return "null"
+end
+
+return Json
+'''
+        save_lua = '''-- Atomic-style save helper for Love2D
+local Json = require("src.core.json")
+local SaveManager = {}
+
+function SaveManager.atomic_save(filename, data)
+    local payload = Json.encode(data, 0)
+    local tmp = filename .. ".tmp"
+    local ok, err = love.filesystem.write(tmp, payload)
+    if not ok then return false, err end
+    local dir = love.filesystem.getSaveDirectory()
+    local src = dir .. "/" .. tmp
+    local dst = dir .. "/" .. filename
+    os.remove(dst)
+    local ren_ok = os.rename(src, dst)
+    if not ren_ok then
+        return love.filesystem.write(filename, payload)
+    end
+    return true
+end
+
+return SaveManager
+'''
+        audio_lua = '''-- 3-Bus Audio Safety Harness for Love2D
+local AudioHarness = {
+    master = 1.0,
+    bgm = 0.7,
+    sfx = 0.85,
+}
+
+function AudioHarness.effective_sfx_volume()
+    return AudioHarness.master * AudioHarness.sfx
+end
+
+function AudioHarness.effective_bgm_volume()
+    return AudioHarness.master * AudioHarness.bgm
+end
+
+function AudioHarness.apply_master()
+    if love and love.audio then
+        love.audio.setVolume(AudioHarness.master)
+    end
+end
+
+return AudioHarness
+'''
+        tiled_lua = '''-- Lightweight Tiled (.tmj) JSON platform/object loader
+local Json = require("src.core.json")
+local TiledLoader = {}
+
+function TiledLoader.load_platforms(path)
+    local raw = love.filesystem.read(path)
+    if not raw then return nil end
+    local map = Json.decode(raw)
+    local platforms = {}
+    for _, layer in ipairs(map.layers or {}) do
+        if layer.type == "objectgroup" then
+            for _, obj in ipairs(layer.objects or {}) do
+                platforms[#platforms + 1] = {
+                    x = obj.x or 0, y = obj.y or 0,
+                    w = obj.width or 64, h = obj.height or 24,
+                    name = obj.name or "platform"
+                }
+            end
+        end
+    end
+    return platforms
+end
+
+return TiledLoader
+'''
+        tuner_lua = '''-- Lightweight In-Game F1/F2/F5 UI & Balance Tuner (sealed in PRODUCTION_BUILD)
+local Json = require("src.core.json")
+local Tuner = {
+    active = false,
+    selected = 1,
+    dragging_hud = false,
+    drag_ox = 0,
+    drag_oy = 0,
+    status_msg = "",
+}
+
+local PARAMS = {
+    { group = "balance", key = "gravity", step = 40 },
+    { group = "balance", key = "speed", step = 20 },
+    { group = "balance", key = "jump_strength", step = 20 },
+    { group = "hud", key = "x", step = 8 },
+    { group = "hud", key = "y", step = 8 },
+    { group = "hud", key = "w", step = 8 },
+}
+
+function Tuner.load_layout(path)
+    local raw = love.filesystem.read(path)
+    if not raw then
+        return {
+            balance = { gravity = 980, speed = 240, jump_strength = -460 },
+            hud = { x = 16, y = 16, w = 240, h = 64, padding = 10 }
+        }
+    end
+    return Json.decode(raw)
+end
+
+function Tuner.save_layout(path, layout)
+    local f = io.open(path, "w")
+    if not f then
+        Tuner.status_msg = "Save failed (check working dir)"
+        return false
+    end
+    f:write(Json.encode(layout, 0) .. "\\n")
+    f:close()
+    Tuner.status_msg = "Saved to " .. path
+    return true
+end
+
+function Tuner.keypressed(key, layout, world, layout_path, reload_fn, production_build)
+    if production_build then return false end
+    if key == "f1" then
+        Tuner.active = not Tuner.active
+        return true
+    elseif key == "f2" then
+        Tuner.save_layout(layout_path, layout)
+        return true
+    elseif key == "f5" then
+        reload_fn()
+        Tuner.status_msg = "Hot-reloaded layout & map"
+        return true
+    end
+    if not Tuner.active then return false end
+
+    if key == "tab" then
+        Tuner.selected = (Tuner.selected % #PARAMS) + 1
+        return true
+    elseif key == "up" or key == "down" or key == "=" or key == "-" then
+        local p = PARAMS[Tuner.selected]
+        local dir = (key == "up" or key == "=") and 1 or -1
+        layout[p.group][p.key] = layout[p.group][p.key] + dir * p.step
+        world.gravity = layout.balance.gravity
+        world.speed = layout.balance.speed
+        world.jump_strength = layout.balance.jump_strength
+        return true
+    end
+    return false
+end
+
+function Tuner.mousepressed(mx, my, button, layout, production_build)
+    if production_build or not Tuner.active or button ~= 1 then return end
+    local h = layout.hud
+    if mx >= h.x and mx <= h.x + h.w and my >= h.y and my <= h.y + h.h then
+        Tuner.dragging_hud = true
+        Tuner.drag_ox = mx - h.x
+        Tuner.drag_oy = my - h.y
+    end
+end
+
+function Tuner.mousemoved(mx, my, layout)
+    if Tuner.dragging_hud then
+        layout.hud.x = math.floor(mx - Tuner.drag_ox)
+        layout.hud.y = math.floor(my - Tuner.drag_oy)
+    end
+end
+
+function Tuner.mousereleased()
+    Tuner.dragging_hud = false
+end
+
+function Tuner.draw(layout)
+    if not Tuner.active then return end
+    local h = layout.hud
+    love.graphics.setColor(0.22, 0.85, 0.95, 0.9)
+    love.graphics.rectangle("line", h.x - 2, h.y - 2, h.w + 4, h.h + 4, 4, 4)
+
+    love.graphics.setColor(0.06, 0.08, 0.14, 0.88)
+    love.graphics.rectangle("fill", 16, 110, 320, 185, 6, 6)
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.print("[F1] Live Tuner | Drag HUD | [Tab] Param | [+/-] Tune | [F2] Save | [F5] Reload", 26, 120)
+    for idx, p in ipairs(PARAMS) do
+        local prefix = (idx == Tuner.selected) and "> " or "  "
+        love.graphics.print(string.format("%s%s.%s = %s", prefix, p.group, p.key, tostring(layout[p.group][p.key])), 26, 130 + idx * 18)
+    end
+    if Tuner.status_msg ~= "" then
+        love.graphics.setColor(0.4, 1, 0.6, 1)
+        love.graphics.print(Tuner.status_msg, 26, 272)
+    end
+end
+
+return Tuner
+'''
+        ui_layout_json = '''{
+  "balance": {
+    "gravity": 980,
+    "jump_strength": -460,
+    "speed": 240
+  },
+  "hud": {
+    "h": 64,
+    "padding": 10,
+    "w": 260,
+    "x": 16,
+    "y": 16
+  }
+}
+'''
+        level_tmj = '''{
+  "compressionlevel": -1,
+  "height": 18,
+  "infinite": false,
+  "layers": [
+    {
+      "id": 1,
+      "name": "Platforms",
+      "objects": [
+        { "height": 60, "id": 1, "name": "ground", "width": 960, "x": 0, "y": 480 },
+        { "height": 24, "id": 2, "name": "ledge_a", "width": 160, "x": 200, "y": 380 },
+        { "height": 24, "id": 3, "name": "ledge_b", "width": 160, "x": 480, "y": 290 },
+        { "height": 24, "id": 4, "name": "ledge_c", "width": 140, "x": 720, "y": 210 }
+      ],
+      "type": "objectgroup",
+      "visible": true
+    }
+  ],
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tileheight": 32,
+  "tilewidth": 32,
+  "type": "map",
+  "version": "1.10",
+  "width": 30
+}
+'''
+        main_lua = f'''local Sim = require("src.core.sim")
+local Tuner = require("src.core.tuner")
+local TiledLoader = require("src.core.tiled_loader")
+local AudioHarness = require("src.core.audio_harness")
+local SaveManager = require("src.core.save_manager")
+
+local PRODUCTION_BUILD = false
+local LAYOUT_PATH = "data/ui_layout.json"
+local MAP_PATH = "maps/level_01.tmj"
+
+local FIXED_DT = 1 / 60
+local accumulator = 0
+local layout
+local world
+local jump_pressed = false
+
+local function reload_data()
+    layout = Tuner.load_layout(LAYOUT_PATH)
+    local plats = TiledLoader.load_platforms(MAP_PATH)
+    if not world then
+        world = Sim.new_world(layout.balance, plats)
+    else
+        world.gravity = layout.balance.gravity
+        world.speed = layout.balance.speed
+        world.jump_strength = layout.balance.jump_strength
+        if plats then world.platforms = plats end
+    end
+end
+
+function love.load()
+    AudioHarness.apply_master()
+    reload_data()
+end
+
+function love.keypressed(key)
+    if Tuner.keypressed(key, layout, world, LAYOUT_PATH, reload_data, PRODUCTION_BUILD) then
+        return
+    end
+    if key == "space" or key == "up" or key == "w" then
+        jump_pressed = true
+    elseif key == "f11" then
+        love.window.setFullscreen(not love.window.getFullscreen())
+    elseif key == "escape" then
+        SaveManager.atomic_save("save_slot.json", {{ tick = world.tick_count }})
+        love.event.quit()
+    end
+end
+
+function love.mousepressed(x, y, button)
+    Tuner.mousepressed(x, y, button, layout, PRODUCTION_BUILD)
+end
+
+function love.mousemoved(x, y)
+    Tuner.mousemoved(x, y, layout)
+end
+
+function love.mousereleased()
+    Tuner.mousereleased()
+end
+
+function love.update(dt)
+    accumulator = accumulator + math.min(dt, 0.25)
+    while accumulator >= FIXED_DT do
+        local inputs = {{
+            left = love.keyboard.isDown("left", "a"),
+            right = love.keyboard.isDown("right", "d"),
+            jump_pressed = jump_pressed,
+        }}
+        jump_pressed = false
+        Sim.step_tick(world, inputs, FIXED_DT)
+        accumulator = accumulator - FIXED_DT
+    end
+end
+
+function love.draw()
+    love.graphics.clear(0.06, 0.09, 0.16)
+    love.graphics.setColor(0.28, 0.34, 0.45)
+    for _, plat in ipairs(world.platforms) do
+        love.graphics.rectangle("fill", plat.x, plat.y, plat.w, plat.h)
+    end
+
+    local p = world.player
+    if p.grounded then
+        love.graphics.setColor(0.22, 0.74, 0.97)
+    else
+        love.graphics.setColor(0.98, 0.75, 0.14)
+    end
+    love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 4, 4)
+
+    -- Externalized HUD driven by data/ui_layout.json
+    local h = layout.hud
+    love.graphics.setColor(0.08, 0.11, 0.20, 0.85)
+    love.graphics.rectangle("fill", h.x, h.y, h.w, h.h, 6, 6)
+    love.graphics.setColor(0.95, 0.97, 1.0)
+    love.graphics.print("{game_title} | Tick: " .. tostring(world.tick_count), h.x + h.padding, h.y + h.padding)
+    love.graphics.print("F1: Tuner | F2: Save UI | F5: Reload Map | F11: Fullscreen", h.x + h.padding, h.y + h.padding + 22)
+
+    Tuner.draw(layout)
+end
+'''
+        headless_lua = '''-- Pure Lua 10,000-tick headless simulator test
+package.path = "./?.lua;./?/init.lua;" .. package.path
+local Sim = require("src.core.sim")
+
+local world = Sim.new_world()
+local t0 = os.clock()
+for i = 1, 10000 do
+    Sim.step_tick(world, {
+        left = false,
+        right = (i % 120) < 60,
+        jump_pressed = (i % 90 == 1),
+    }, 1 / 60)
+end
+local elapsed = (os.clock() - t0) * 1000
+assert(world.tick_count == 10000, "Expected 10000 ticks")
+assert(world.player.y == world.player.y and world.player.x == world.player.x, "NaN detected")
+print(string.format("[PASS] Love2D pure-Lua 10,000 ticks completed in %.2f ms", elapsed))
+'''
+        files = {
+            os.path.join(target_dir, "conf.lua"): conf_lua,
+            os.path.join(target_dir, "main.lua"): main_lua,
+            os.path.join(target_dir, "src", "core", "sim.lua"): sim_lua,
+            os.path.join(target_dir, "src", "core", "json.lua"): json_lua,
+            os.path.join(target_dir, "src", "core", "save_manager.lua"): save_lua,
+            os.path.join(target_dir, "src", "core", "audio_harness.lua"): audio_lua,
+            os.path.join(target_dir, "src", "core", "tiled_loader.lua"): tiled_lua,
+            os.path.join(target_dir, "src", "core", "tuner.lua"): tuner_lua,
+            os.path.join(target_dir, "data", "ui_layout.json"): ui_layout_json,
+            os.path.join(target_dir, "maps", "level_01.tmj"): level_tmj,
+            os.path.join(target_dir, "locales", "en.json"): '{\n  "MSG_TITLE": "' + game_title + '",\n  "MSG_START": "Press Space to Jump"\n}',
+            os.path.join(target_dir, "locales", "ko.json"): '{\n  "MSG_TITLE": "' + game_title + '",\n  "MSG_START": "스페이스바로 점프하세요"\n}',
+            os.path.join(target_dir, "tests", "test_sim_headless.lua"): headless_lua,
+            os.path.join(target_dir, "README.md"): f"# {game_title} (LÖVE / Love2D)\n\n## Run Game\n```bash\nlove .\n```\n\n## Edit Map & UI\n- Open `maps/level_01.tmj` in **Tiled** and press `[F5]` in-game to hot-reload.\n- Press `[F1]` in-game to drag the HUD or tune gravity/speed/jump, and `[F2]` to save `data/ui_layout.json`.\n\n## Run Headless 10k-Tick Sim\n```bash\nlua tests/test_sim_headless.lua\n```",
+        }
+
     else:
         print(f"[FAIL] Unsupported engine type: {engine_type}")
         return 1
@@ -1068,7 +1654,7 @@ pygame.quit()
 def main():
     parser = argparse.ArgumentParser(description="LJack Multi-Engine Game Scaffolder")
     parser.add_argument("target_dir", nargs="?", default=".", help="Target directory")
-    parser.add_argument("--type", choices=["pygame", "tauri", "godot", "rust_pygame"], default="pygame", help="Engine type")
+    parser.add_argument("--type", choices=["pygame", "tauri", "godot", "rust_pygame", "love2d"], default="pygame", help="Engine type")
     parser.add_argument("--title", default="ArcadeGame", help="Game Title")
     args = parser.parse_args()
 

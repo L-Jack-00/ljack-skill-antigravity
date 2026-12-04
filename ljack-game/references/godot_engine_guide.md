@@ -116,3 +116,18 @@ ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
   2. 모든 탭 버튼에 `custom_minimum_size`와 `clip_text = true`를 지정하고 활성 상태에서도 글자 수/길이를 바꾸지 않는 정적 라벨 사용.
   3. 탭별로 표시/숨김되는 보조 액션 행은 공간 높이(`custom_minimum_size.y`)를 고정해 하위 리스트가 위아래로 밀리지 않게 유지.
   4. 목록 컨테이너에 `scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS`를 적용해 스크롤바 출현 여부에 따른 가로 폭 출렁임 방지.
+
+---
+
+### 8. 에디터 편집 친화성 & 시각/코드 분업 규율 (`.tscn` · `@export` · `.tres`)
+
+AI가 화면 요소와 UI를 전부 `_draw()` 또는 `Control.new()`/`Sprite2D.new()` 코드로만 생성하면, 사용자가 Godot 에디터에서 씬을 열었을 때 시각적 요소가 보이지 않거나 마우스·인스펙터로 크기/위치/색감을 직접 조절할 수 없게 됩니다. Godot 프로젝트에서는 다음 3대 분업 규율을 기본으로 적용합니다.
+
+1. **정적/구성 UI·캐릭터·맵 노드는 `.tscn` 씬 트리로 구성**:
+   - HUD, 메뉴 패널, 버튼, 라벨, 스프라이트, `CollisionShape2D`, `TileMapLayer` 등 구성 요소는 가능한 한 `.tscn` 씬 파일 안의 실제 노드 트리로 배치해 사용자가 Godot 에디터 2D 뷰에서 직접 위치·앵커·크기를 수정할 수 있게 합니다.
+   - 런타임에 동적으로 수량·위치가 바뀌는 투사체·적·드랍 아이템만 프리팹 `.tscn`을 `instantiate()`로 스폰합니다. (`_draw()`는 디버그 기즈모·실시간 궤적·동적 그래프처럼 코드 드로잉이 필수인 요소로 한정)
+2. **사용자 조절 가능 파라미터는 `@export`로 인스펙터 노출**:
+   - 이동 속도, 점프력, 쿨타임, 색상(`@export var tint: Color`), UI 여백, 카메라 줌 등 밸런스·연출 수치를 스크립트 내부 매직 넘버로 감추지 말고 `@export` (`@export_group`, `@export_range`)로 노출합니다.
+3. **UI 테마 및 데이터 스키마는 `.tres` 리소스로 분리**:
+   - 버튼/패널 스타일 오버라이드는 코드 딕셔너리 대신 `Theme (.tres)`로, 캐릭터/무기/스테이지 밸런스는 커스텀 `Resource (.tres)`로 분리하여 에디터 인스펙터에서 즉시 수정·저장할 수 있게 합니다.
+

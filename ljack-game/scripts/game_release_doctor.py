@@ -28,7 +28,7 @@ if sys.stdout.encoding != 'utf-8':
         pass
 
 IGNORED_DIRS = {'.git', '__pycache__', 'node_modules', 'dist', 'dist_web', '.godot', '_internal'}
-SCANNABLE_EXTS = {'.py', '.js', '.ts', '.gd', '.json', '.html', '.css', '.rs'}
+SCANNABLE_EXTS = {'.py', '.js', '.ts', '.gd', '.lua', '.json', '.html', '.css', '.rs'}
 
 PROHIBITED_UX_TERMS = {
     "하네스", "harness", "인터록", "interlock", "fsm", "자가 치유", "self-healing",
@@ -111,27 +111,27 @@ class GameReleaseDoctor:
                             content = fp.read()
 
                         # Check Atomic / Client Save
-                        if any(term in content for term in ["os.replace", "NamedTemporaryFile", "ConfigFile.save", "atomic_save"]):
+                        if any(term in content for term in ["os.replace", "NamedTemporaryFile", "ConfigFile.save", "atomic_save", "os.rename"]):
                             self.has_atomic_save = True
-                        if any(term in content for term in ["localStorage.setItem", "indexedDB", "__TAURI__", "saveRunNow"]):
+                        if any(term in content for term in ["localStorage.setItem", "indexedDB", "__TAURI__", "saveRunNow", "love.filesystem.write"]):
                             self.has_web_persistence = True
 
                         # Check Production Debug Seal & Live Tuner presence
                         if any(term in content for term in ["PRODUCTION_BUILD", "DEBUG_TUNER", "is_debug", "OS.is_debug_build()"]):
                             self.has_production_seal = True
-                        if any(term in content for term in ["tuner_overlay", "live-tuner", "F1_TUNER", "DEBUG_TUNER"]):
+                        if any(term in content for term in ["tuner_overlay", "live-tuner", "F1_TUNER", "DEBUG_TUNER", "Tuner.draw"]):
                             self.has_debug_tuner = True
 
                         # Check Fullscreen / Resolution Toggle
-                        if any(term in content for term in ["FULLSCREEN", "set_fullscreen", "window/size/mode", "toggle_fullscreen"]):
+                        if any(term in content for term in ["FULLSCREEN", "set_fullscreen", "window/size/mode", "toggle_fullscreen", "setFullscreen"]):
                             self.has_fullscreen_toggle = True
 
                         # Check Audio Mixer / Volume control
-                        if any(term in content for term in ["mixer", "volume", "sound", "AudioServer", "AudioContext"]):
+                        if any(term in content for term in ["mixer", "volume", "sound", "AudioServer", "AudioContext", "love.audio"]):
                             self.has_audio_mixer = True
 
                         # Check Audio Fallback / Safety Guard
-                        if any(term in content for term in ["SDL_AUDIODRIVER", "dummy", "resume()", "linear_to_db", "set_num_channels", "fadeout"]):
+                        if any(term in content for term in ["SDL_AUDIODRIVER", "dummy", "resume()", "linear_to_db", "set_num_channels", "fadeout", "love.audio.setVolume"]):
                             self.has_audio_safety_guard = True
 
                         # Check exit save flush & CSS reduced motion
@@ -149,7 +149,7 @@ class GameReleaseDoctor:
                                 if ext != ".json" and STUB_MARKER_RX.search(line):
                                     rel_p = os.path.relpath(fpath, self.target_dir)
                                     self.stub_hits.append(f"{rel_p}:{line_no} -> {line_s[:80]}")
-                                if any(fn in line_s for fn in ["draw_text", "fillText", "setText", "setWindowTitle", "render("]):
+                                if any(fn in line_s for fn in ["draw_text", "fillText", "setText", "setWindowTitle", "render(", "love.graphics.print"]):
                                     line_low = line_s.lower()
                                     for term in PROHIBITED_UX_TERMS:
                                         if term in line_low:

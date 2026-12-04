@@ -1,17 +1,18 @@
 ---
 name: ljack-game
 description: >-
-  엘잭 게임 프로토콜 (LJack Game Protocol): 멀티 엔진 런타임 하네스 & 마일스톤 기반 상용 인디 게임 개발 프로토콜 (v1.13.0).
-  사용자가 '엘잭 게임', '게임 개발', '인디 게임', '게임 하네스', '상용화', '스팀 출시', 'Pygame', 'Tauri', 'HTML5 캔버스', '고도 엔진', 'Godot', 'Rust', 'Rust+Python' 등을 요청하거나,
+  엘잭 게임 프로토콜 (LJack Game Protocol): 멀티 엔진 런타임 하네스 & 마일스톤 기반 상용 인디 게임 개발 프로토콜 (v1.14.0).
+  사용자가 '엘잭 게임', '게임 개발', '인디 게임', '게임 하네스', '상용화', '스팀 출시', 'Pygame', 'Tauri', 'HTML5 캔버스', '고도 엔진', 'Godot', '러브2D', 'Love2D', 'LÖVE', 'LDtk', 'Tiled', 'Rust', 'Rust+Python' 등을 요청하거나,
   마일스톤(Vertical Slice) 단위의 깊이 있는 콘텐츠 구현, 계약 선행 멀티 에이전트 병렬 오케스트레이션(SSOT 공유 계약·파일 소유권 격리·공유 GPU/세이브 자원 순차화), 결정론적 고정 틱 루프, 헤드리스 1만 틱 시뮬레이터, 사용자 플레이 검수 관문(Playable Review Gate),
   유저 테스트 피드백 트리아지(의도/수정 분류·체크리스트 합의·구현/시각검증 반복 루프),
+  엔진-에디터 분업 규율(Godot `.tscn`+`@export` 노드 노출, Love2D `data/ui_layout.json` F1/F2/F5 경량 튜너 & `LDtk`/`Tiled` 양방향 레벨 JSON),
   인게임 실시간 손맛 튜너(F1/F2 오버레이), 미세조정(Fine-Tuning) 슬라이더 샘플 즉시 출력, 비차단 플로팅 창/Esc LIFO 스택 & 하이브리드 비트맵 폰트 규율, 원자적 세이브(Atomic Save), 다국어(i18n) 현지화 및 자동 치환, 상용 릴리즈 닥터,
-  그래픽 툴 나침반(UI 벡터, SDXL 일러스트, 도트 스프라이트, 셰이더 이펙트), 오디오 런타임 하네스(WebAudio 제스처 가드, 3-Bus 볼륨, 무음 디바이스 폴백),
+  그래픽 툴 나침반(UI 벡터, SDXL/Nano Banana 일러스트, `perfectPixel`+`sprite-gen` 도트/심리스 타일/팔레트 스왑, 셰이더 이펙트), 오디오 런타임 하네스(WebAudio 제스처 가드, 3-Bus 볼륨, 무음 디바이스 폴백),
   스팀/스토브/itch.io 상용 출시 파이프라인을 원할 때 활성화합니다.
 ---
 
 # 엘잭 게임 스킬 (LJack Game Protocol)
-## 마일스톤 기반 상용 인디 게임 개발 & 멀티 엔진 런타임 하네스 프로토콜 (v1.13.0)
+## 마일스톤 기반 상용 인디 게임 개발 & 멀티 엔진 런타임 하네스 프로토콜 (v1.14.0)
 
 > **💡 시스템 지침 (System Directive)**:  
 > 본 프로토콜은 AI 에이전트가 게임을 **얕은 스캐폴드나 스텁(Stub)으로 대충 끝내지 않고**,  
@@ -37,7 +38,7 @@ description: >-
 > **스킬 조합 규율**: 게임 개발 시 **`ljack-skill`은 중복 로드하지 마십시오** (핵심 하네스·UX·누끼 규율은 본 스킬에 이미 통합되어 있습니다). TypeScript/ESM·HTML5 계층 격리가 필요할 때만 `/ljack-gamecode`를 보조 아키텍처 가드로 함께 사용합니다.
 
 > **⚠️ 버전 독립성 불변 원칙 (Version Independence Principle)**:  
-> **본 프로토콜의 버전(v1.13.0)과 대상 게임의 자체 버전은 완전히 별개입니다.**  
+> **본 프로토콜의 버전(v1.14.0)과 대상 게임의 자체 버전은 완전히 별개입니다.**  
 > 대상 게임은 사용자가 명시한 버전 또는 표준 SemVer 기본값(`v0.1.0` / `v1.0.0`)부터 온전히 독립적인 생명주기를 갖습니다.
 
 ---
@@ -89,7 +90,7 @@ description: >-
 [입력 디바이스: 키보드/마우스/게임패드] ──> [입력 버퍼 큐 & Stuck 방지 가드]
                                                          │
 ┌────────────────────────────────────────────────────────▼──────────────────────────────┐
-│        게임 런타임 하네스 코어 (Pygame / Tauri+HTML5 / Godot 4.x / Rust+Python Hybrid) │
+│   게임 런타임 하네스 코어 (Pygame / Tauri+HTML5 / Godot 4.x / LÖVE(Love2D) / Rust+Python)│
 │                                                                                       │
 │  1. 결정론적 고정 틱과 렌더링 분리 (Fixed 60Hz: Pygame Dummy / Accumulator / Rust FFI) │
 │  2. 헤드리스 1만 틱 시뮬레이터 (Headless 10k-Tick Sim Rig: 승패/불변식/안정성 검증)  │
@@ -106,7 +107,12 @@ description: >-
          [Phase 1 마일스톤 검증 PASS ➔ Phase 2 플레이 검수 ➔ 상용 닥터 감사 ➔ 릴리즈 봉인]
 ```
 
-- **기둥 1: 고정 틱과 렌더링 분리**: Pygame Dummy 가드, Tauri Accumulator 루프, Godot `_physics_process`, Rust 코어 + Python FFI 이원화 분리 (TypeScript/HTML5에서 엄격한 파일 계층 격리가 필요할 경우 `/ljack-gamecode` 규약과 병행).
+- **기둥 1: 고정 틱과 렌더링 분리**: Pygame Dummy 가드, Tauri Accumulator 루프, Godot `_physics_process`, **LÖVE(Love2D) 60Hz Accumulator + 순수 Lua 코어(`src/core/sim.lua`)**, Rust 코어 + Python FFI 이원화 분리 (TypeScript/HTML5에서 엄격한 파일 계층 격리가 필요할 경우 `/ljack-gamecode` 규약과 병행).
+- **기둥 1-B: 엔진-에디터 분업 & 외부 2D 레벨 에디터(`LDtk` / `Tiled`) 양방향 규율**:
+  - **엔진 선정**: 코드 중심 빠른 2D 코어 반복은 **LÖVE(Love2D)**, 복잡한 반응형 UI/인스펙터 시각 조립·3D·멀티플랫폼 빌드는 **Godot 4.x**를 우선 검토합니다.
+  - **Godot 에디터 친화성 규율**: 정적 UI(`Control` 계열)·캐릭터·맵 노드는 `_draw()`/`Node.new()` 코드 생성 대신 **`.tscn` 씬 트리 노드**로 구성하고(동적 스폰만 `instantiate()`), 조절 수치는 **`@export`**로 노출하며, UI 스킨·스탯은 **`Theme`/`Resource (.tres)`**로 분리합니다(`references/godot_engine_guide.md` §8).
+  - **Love2D 경량 튜너 & 범용 에디터 재발명 금지**: Love2D 안에 거대한 범용 씬/타일 에디터를 새로 구현하지 않습니다. 대신 **`data/ui_layout.json`** 기반 인게임 경량 튜너(`[F1]`/`[F2]` 드래그·슬라이더, `[F5]` 핫 리로드)와 외부 레벨 에디터(`LDtk`/`Tiled`) 연동을 사용합니다.
+  - **외부 레벨 에디터(`LDtk` / `Tiled`) 양방향 연동**: 사용자가 에디터에서 그린 `.ldtk`/`.tmj` JSON을 게임이 파싱할 뿐 아니라, AI가 초기 스테이지 초안을 생성할 때도 코드 내 `map = {{1,1,1}...}` 하드코딩을 금지하고 **`.ldtk`(`IntGrid`+`Entities`) 또는 `.tmj` 파일로 생성**해 사용자가 에디터에서 즉시 열어 수정할 수 있게 합니다(`references/love2d_and_level_editors_guide.md`).
 - **기둥 2: 헤드리스 1만 틱 & 실제 시각(GUI/DOM) E2E 검증**:
   - 렌더링 없이 1만 틱 이상을 오프라인으로 고속 실행해 무한 루프, NaN 오염, 메모리 누수, 승패 불변식을 검증.
   - 웹/Tauri뿐만 아니라 **Godot·Pygame 등 모든 GUI 엔진에서도 실제 창(OpenGL/Viewport PNG 캡처) 기반 시각 E2E 검증**(모달·플로팅 HUD 간격·텍스트 잘림·불필요한 스크롤바·다중 창 크기/미니 모드 전환·실시간 언어/키바인딩 전환)을 직접 눈으로 확인.
@@ -136,7 +142,7 @@ description: >-
   - UI/프레임/뱃지는 **Figma / SVG 벡터**로 가볍고 깨짐 없게 구축 (내장 `scripts/vector_asset_builder.py` 즉시 활용 가능).
   - 캐릭터/배경 원화 및 NPC 표정 바리에이션(`Base->Excited/Tired/Deal`)은 **Gemini 멀티레퍼런스 이미지 모델 / Batch API** 또는 **SDXL 1.0 + ComfyUI**로 가운데 일러스트에만 분리 투입.
   - **누끼·비용·IP·히트박스 정합 규율**: `#FFFFFF` vs `#123466` 이원 배경으로 흰색 의복/스티커 경계 보존, `#479be6` 보색 시트 검수, IP 금칙 모티프·임의 레벨 별표 차단, 무료 등급 이미지 차단(`limit: 0`) 확인, 대량 생성 시 Batch API(50% 절감)·SDXL 하이브리드 적용, **타일·발판·발바닥 스프라이트 외곽선과 물리 히트박스 ±1px 정렬**.
-  - 2D 도트 스프라이트는 **SD 1.5 + Pixel LoRA ➡️ Aseprite**로 격자 통일, 회전/발광 이펙트는 **게임 엔진 2D 셰이더**로 동적 구현.
+  - 2D 도트/픽셀아트는 **AI 생성(Nano Banana / SD 1.5+Pixel LoRA) ➔ `perfectPixel` 논리 격자 스냅(고해상 배경은 `div=2/3/4` 확대 비교로 하모닉 오검출 방지, `NEAREST` 정수 업스케일) ➔ `sprite-gen` (`background-tile` 심리스 타일, `FASTOCTREE` 양자화 후 `recolor` 결정론적 팔레트 스왑, `pixel_unfake` 아틀라스 추출)** 또는 **Aseprite**로 정제하고, 회전/발광 이펙트는 **게임 엔진 2D 셰이더**로 동적 구현합니다.
   - **하이브리드 비트맵 폰트 & 선형 업스케일링 규율**: 픽셀 아트 게임(`Nearest` 기본 텍스처 필터 + 뷰포트 스케일링)에서도 대형 창/전체화면 UI 문자가 깨지지 않도록 기본 글꼴(`base_font`)과 다국어 비트맵/레트로 폴백 글꼴(`fallbacks` 체인)을 분리 조합하고, 기준 임베디드 래스터 크기를 고정한 뒤 텍스트 컨트롤 노드에만 `LINEAR` 필터링 스케일링을 적용(`references/godot_engine_guide.md` §7 참조).
   - *외부 이미지 생성 툴이 없는 로컬 코딩 환경에서는 체크보드 더미로 방치하지 말고 완성도 있는 SVG/프로시저럴 아트와 에셋 ID 분리 구조로 우선 구현한 뒤 추후 최종 아트로 교체합니다.*
 - **기둥 10: 🎵 무결점 오디오 & 사운드 런타임 하네스 (Audio Safety & Sound Rig)**:
@@ -148,7 +154,7 @@ description: >-
 
 ## 4. 자율 게임 에이전트 10대 실행 강령
 
-1. **버전 독립성 준수**: 게임 프로토콜 버전(v1.13.0)과 대상 게임 고유 버전(`v0.1.0`)을 분리한다.
+1. **버전 독립성 준수**: 게임 프로토콜 버전(v1.14.0)과 대상 게임 고유 버전(`v0.1.0`)을 분리한다.
 2. **단계 집중과 볼륨 계약 선행**: 착수 시 `ROADMAP.md`에 마일스톤과 최소 콘텐츠 볼륨을 정의하고, Phase 1에서는 게임플레이·콘텐츠·연출 깊이에 집중한다.
 3. **스텁·빈 껍데기·폴백 방치 금지**: `TODO`, 빈 핸들러, 체크보드/비프음만 남긴 채 마일스톤을 완료 처리하지 않는다.
 4. **기술 결함은 무중단 자가 치유한다**: 충돌 버그, 맵 차단, 무한 루프, 콘솔 에러는 사용자에게 묻지 않고 시뮬레이터와 DOM E2E로 스스로 해결한다.
@@ -193,7 +199,7 @@ description: >-
 
 ### 🛠️ 내장 스크립트 도구 (`scripts/`)
 - `scripts/vector_asset_builder.py`: 초경량 SVG 카드 프레임 및 뱃지 빌더 (comic 카툰풍 / metallic 메탈릭풍 지원).
-- `scripts/game_scaffolder.py`: Pygame, Tauri, Godot, Rust+Python Hybrid 골격 즉시 생성.
+- `scripts/game_scaffolder.py`: Pygame, Tauri, Godot, Rust+Python Hybrid, LÖVE(Love2D) 골격 즉시 생성.
 - `scripts/game_release_doctor.py`: 상용 출시 준비도(0~100), **소스 내 `TODO`/`FIXME`/미구현 스텁 탐지 & 에셋 매니페스트 실체 파일 점검**, 저장·오디오 안전망, 풀블리드 아이콘·모션 배려·UX 카피 정적 진단 닥터.
 - `scripts/localization_linter.py`: 다국어(i18n) 번역 무결성 감사, `--strict` CI 게이트, `--rewrite` 기반 원본 소스 코드 인플레이스 자동 치환(`t("KEY")`) 및 런타임 헬퍼 스캐폴딩 도구.
 - `scripts/tick_sim_runner.py`: Reachability Solver 및 헤드리스 1만 틱 고속 시뮬레이터.
@@ -206,7 +212,8 @@ description: >-
 - [게임 그래픽 종류별 실전 툴 나침반 & 구축 가이드](references/game_graphics_toolchain_guide.md): 상황별 툴 선정(UI=Figma/SVG, 원화=SDXL, 도트=SD1.5, 효과=셰이더) 및 실전 구축법.
 - [스팀(Steam) 상용 출시 및 스팀웍스 연동 가이드](references/steam_publishing_guide.md): 원자적 세이브, Steamworks SDK, 스팀덱 최적화.
 - [Tauri + HTML5/Canvas 게임 하네스 가이드](references/tauri_html5_guide.md): Accumulator 고정 틱, Node 헤드리스 테스트, Tauri 배포.
-- [고도 엔진 (Godot 4.x) 게임 하네스 가이드](references/godot_engine_guide.md): _physics_process 분리, `--headless` 1만 틱, CanvasLayer F1 튜너.
+- [LÖVE (Love2D) & 외부 레벨 에디터(`LDtk`/`Tiled`) 가이드](references/love2d_and_level_editors_guide.md): 순수 Lua 60Hz 코어, `F1/F2/F5` 경량 UI 튜너, `.ldtk`/`.tmj` 양방향 레벨 워크플로우.
+- [고도 엔진 (Godot 4.x) 게임 하네스 가이드](references/godot_engine_guide.md): _physics_process 분리, `--headless` 1만 틱, CanvasLayer F1 튜너, `.tscn`+`@export` 에디터 분업.
 - [게임 필(Game Feel) & 손맛 튜닝 가이드](references/game_feel_tuning.md): 코요테 타임, 점프 버퍼링, 히트스톱 공식.
 - [충돌 판정 및 물리 터널링 방지 가이드](references/collision_and_physics.md): AABB 충돌 및 서브스텝 구현 명세.
 
@@ -232,5 +239,9 @@ description: >-
   - **무지연 토스트 알림 교체 원칙**: 연속 상태 알림 발생 시 대기열 적체와 페이드인 지연을 제거해 한 박자 느린 반응감을 방지하는 패턴을 `game_feel_tuning.md` §7에 명문화.
 - **v1.12.0 (Playtest Triage & Iterative Fix Loop Edition)**:
   - **유저 테스트 피드백 트리아지 & 반복 수정 루프 규범화**: 플레이테스트/시각 점검 피드백 수신 시 `의도된 기획(유지) vs 수정 필요(결함)` 분류 ➔ 순차 질의(`/grill-me`)로 구체적 해결책과 보류 항목 합의 및 체크리스트 아티팩트 고정 ➔ `구현 → 헤드리스·물리·시각 E2E 검수 → 잔여 결함 수정` 반복 완주 프로토콜을 기둥 6·Phase 2에 통합.
-- **v1.13.0 (Current - Contract-First Multi-Agent Parallel Orchestration Edition)**:
+- **v1.13.0 (Contract-First Multi-Agent Parallel Orchestration Edition)**:
   - **계약 선행 멀티 에이전트 병렬 오케스트레이션 신설**: 다중 콘텐츠 도메인(보스·몬스터·아이템·스킬 등) 동시 고도화 시 `선조사·순차 인터뷰(/plan + /grill-me) ➔ SSOT 공유 계약 선고정 ➔ 파일 소유권 격리 전문 서브에이전트 병렬 구현(공유 진입점·GPU 프리렌더·세이브 테스트 동시 실행 금지) ➔ 메인 순차 에셋 빌드·통합·순환참조 해소 ➔ 순차 리임포트/E2E/스냅샷 직접 시각 검수 & UI 폴리싱` 5단계 표준 파이프라인을 명문화.
+- **v1.14.0 (Current - Multi-Engine Tooling, Editor Coop & Pixel Pipeline Edition)**:
+  - **LÖVE (Love2D) 엔진 & `LDtk`/`Tiled` 양방향 레벨 워크플로우 공식 통합**: 100% 순수 Lua 60Hz 코어 스캐폴딩(`game_scaffolder.py --type love2d`, `play_preview_launcher.py`, `game_release_doctor.py`), 범용 에디터 재발명 금지 규율, `data/ui_layout.json` 기반 `F1`/`F2`/`F5` 경량 UI·밸런스 튜너, 하드코딩 배열 대신 `.ldtk`/`IntGrid` 및 `.tmj` 파일 생성·핫 리로드 패턴을 `references/love2d_and_level_editors_guide.md`로 신설.
+  - **Godot 4.x 에디터-코드 분업 규율 강화**: 정적 UI·배치 코드 생성(`_draw`/`Node.new`) 방지 및 `.tscn` 노드·`@export` 인스펙터·`Theme/Resource (.tres)` 분리 원칙을 `godot_engine_guide.md` §8에 명문화.
+  - **AI 픽셀아트 정제 파이프라인(`perfectPixel` + `sprite-gen`) 통합**: 자동 격자 검출 하모닉 오검출 방지(`div=2/3/4` 확대 비교), `NEAREST` 정수 업스케일, `background-tile` 심리스 타일링(`2×` 검수), `FASTOCTREE` 양자화 후 `recolor` 결정론적 팔레트 스왑 워크플로우를 `game_graphics_toolchain_guide.md`에 반영.

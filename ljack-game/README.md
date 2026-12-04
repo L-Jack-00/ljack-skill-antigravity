@@ -1,10 +1,10 @@
 # 엘잭 게임 프로토콜 (LJack Game Protocol)
-## 마일스톤 기반 상용 인디 게임 개발 & 멀티 엔진 런타임 하네스 프로토콜 (v1.13.0)
+## 마일스톤 기반 상용 인디 게임 개발 & 멀티 엔진 런타임 하네스 프로토콜 (v1.14.0)
 
 [![Antigravity Skill](https://img.shields.io/badge/Antigravity-Skill-purple.svg)](https://deepmind.google/technologies/antigravity/)
-[![Version](https://img.shields.io/badge/Version-1.13.0-green.svg)](#)
-[![Edition](https://img.shields.io/badge/Edition-Multi--Agent%20Contract--First-gold.svg)](#)
-[![Engines](https://img.shields.io/badge/Engines-Pygame%20%7C%20Tauri%20%7C%20Godot%20%7C%20Rust-orange.svg)](#)
+[![Version](https://img.shields.io/badge/Version-1.14.0-green.svg)](#)
+[![Edition](https://img.shields.io/badge/Edition-Editor--Coop%20%26%20Pixel--Pipeline-gold.svg)](#)
+[![Engines](https://img.shields.io/badge/Engines-Pygame%20%7C%20Tauri%20%7C%20Godot%20%7C%20Love2D%20%7C%20Rust-orange.svg)](#)
 [![License](https://img.shields.io/badge/License-Private-red.svg)](#)
 
 본 모듈은 AI 에이전트가 게임을 얕은 스캐폴드나 스텁(Stub)으로 대충 끝내지 않고, **Phase 0(스펙·볼륨 계약) ➔ Phase 1(마일스톤 수직 슬라이스 반복 구현·시뮬레이션/시각 검증) ➔ Phase 2(플레이어블 검수·상용 릴리즈 닥터 마감)** 순서로 깊이 있게 완주하도록 설계된 상용 인디 게임 개발 프로토콜입니다.  
@@ -14,7 +14,7 @@
 
 ---
 
-## 📂 저장소 및 모듈 구조 (v1.13.0)
+## 📂 저장소 및 모듈 구조 (v1.14.0)
 
 ```text
 ljack-game/
@@ -22,7 +22,7 @@ ljack-game/
 ├── README.md                         # 저장소 안내 및 마일스톤 개발 프로세스
 ├── scripts/                          # [내장 멀티엔진 & 상용화 자동화 도구]
 │   ├── vector_asset_builder.py       # [기둥 9] 초경량 SVG 카드 프레임 및 뱃지 빌더 (comic / metallic)
-│   ├── game_scaffolder.py            # [기둥 1, 5, 7, 10] Pygame/Tauri/Godot/Rust 골격 + 세이브 + 오디오 즉시 생성
+│   ├── game_scaffolder.py            # [기둥 1, 5, 7, 10] Pygame/Tauri/Godot/Love2D/Rust 골격 + 세이브 + 오디오 생성
 │   ├── game_release_doctor.py        # [기둥 7, 8, 10] 상용 출시 준비도(0~100), 스텁/에셋 탐지, UX카피 정적 진단 닥터
 │   ├── localization_linter.py        # [기둥 8, UX] 다국어(i18n) 무결성 검사, --rewrite 자동 치환, --strict CI 게이트
 │   ├── tick_sim_runner.py            # [기둥 2 & 4] Reachability Solver & 헤드리스 1만 틱 고속 시뮬레이터
@@ -30,11 +30,12 @@ ljack-game/
 │   └── web_packager.py               # [기둥 8] WebAssembly(HTML5) 브라우저 웹 프리뷰 패키저
 └── references/                       # [심화 게임 도메인 & 상용 출시 레퍼런스]
     ├── rust_hybrid_game_guide.md     # [기둥 1] Rust 60Hz 결정론적 코어 & Pygame C-ABI FFI 연동
+    ├── love2d_and_level_editors_guide.md # [기둥 1, 5] Love2D 순수 Lua 코어, F1/F2/F5 UI 튜너 & LDtk/Tiled 양방향 연동
     ├── audio_runtime_harness_guide.md# [기둥 10] 무음 디바이스 크래시 방지, WebAudio 제스처 가드, 3-Bus 볼륨 공식
-    ├── game_graphics_toolchain_guide.md # [기둥 9] 상황별 툴 선정(UI=SVG, 원화=SDXL, 도트=SD1.5, 효과=셰이더) 가이드
+    ├── game_graphics_toolchain_guide.md # [기둥 9] 상황별 툴 선정(UI=SVG, 원화=SDXL, 도트=perfectPixel+sprite-gen, 효과=셰이더)
     ├── steam_publishing_guide.md     # 스팀 상용 출시, 원자적 세이브, Steamworks SDK, 스팀덱 대응
     ├── tauri_html5_guide.md          # Tauri + HTML5/Canvas 게임 하네스 구현 가이드
-    ├── godot_engine_guide.md         # Godot 4.x GDScript 헤드리스 및 F1 튜너 가이드
+    ├── godot_engine_guide.md         # Godot 4.x GDScript 헤드리스, F1 튜너 & .tscn/@export 에디터 분업 가이드
     ├── game_feel_tuning.md           # 코요테 타임, 점프 버퍼링, 히트스톱 등 손맛 5대 레시피
     └── collision_and_physics.md      # AABB 충돌 및 고속 투사체 터널링 방지 서브스텝 명세
 ```

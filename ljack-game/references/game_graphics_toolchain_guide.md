@@ -68,9 +68,17 @@ Q. 지금 만들려는 그래픽이 무엇인가요?
   - 터널: `cloudflared`로 안정적인 외부 접속 URL 확보.
 - **주의할 점**: 프레임이나 글씨까지 AI에게 맡기지 말고, **카드 일러스트 창에 들어갈 캐릭터/배경 원화만** 렌더링하여 분리 투입할 것.
 
-### 3) 2D 도트 스프라이트 제작 (SD 1.5 + Pixel LoRA)
-- SDXL은 픽셀 격자를 뭉개버리므로, 도트 스프라이트에는 **SD 1.5 + PixelArtRedmond LoRA** 조합이 훨씬 정확합니다.
-- ControlNet OpenPose로 8방향 걷기/대기 모션을 고정하고, `Aseprite`나 `LibreSprite`에서 프레임별 픽셀을 살짝 정리하는 워크플로우를 권장합니다.
+### 3) 2D 도트 스프라이트 & 픽셀아트 정제 파이프라인 (`perfectPixel` + `sprite-gen` / SD 1.5)
+- **① AI 생성 픽셀아트 격자 정제 (`perfectPixel`)**:
+  - Gemini(Nano Banana)나 SD 등으로 생성한 1차 픽셀아트는 JPEG 압축 노이즈, 안티앨리어싱 테두리, 불균일한 도트 폭을 포함할 수 있으므로 `perfectPixel` (`get_perfect_pixel`)로 논리 도트 격자에 스냅·양자화합니다.
+  - **하모닉 오검출 방지 가드**: 16:9 고해상도 배경처럼 디테일이 촘촘한 이미지에서는 자동 격자 검출(`grid_size=None`)이 실제 도트 크기(예: 2px)보다 굵은 배수(예: 8~9px)를 잡을 수 있습니다. 반드시 원본 대비 `div=2`, `div=3`, `div=4` 후보를 함께 뽑아 **확대 크롭 시각 검수**로 네온/눈/외곽선 디테일이 보존되는 최적 격자를 확정합니다.
+  - 최종 확대/배경화면 출력 시에는 반드시 정수 배율 **`NEAREST`(`Image.NEAREST`)** 보간만 사용합니다.
+- **② 스프라이트 아틀라스, 심리스 배경, 팔레트 스왑 (`sprite-gen`)**:
+  - **캐릭터/애니메이션 시트**: `sprite-gen` 파이프라인(`prepare → gen/gen-set → extract → compose-atlas`)으로 컴포넌트 행 단위 생성, 크로마키 언믹싱 알파 분리(`sprite-sheet-alpha.png` + `manifest.json.frame_layout`), `pixel_unfake`(Backbone Lattice) 고정 격자 스냅, 큐레이션 웹뷰 검수를 일괄 처리합니다.
+  - **심리스 반복 배경 타일 (`background-tile`)**: `perfectPixel`로 정제한 배경에 `sprite-gen background-tile --axis x`를 적용하고, 리포트(`edge_to_interior_color_ratio`) 확인과 함께 좌우 `2×` 연결 이미지를 직접 눈으로 확인해 패럴랙스 끊김을 차단합니다.
+  - **결정론적 컬러웨이 베이킹 (`recolor-palette` + `recolor`)**: `Image.Quantize.FASTOCTREE`(48~64색)로 포인트 네온/하이라이트를 유지한 채 색상을 정리한 뒤 `recolor-palette`로 팔레트를 추출하고, `recolor --match exact`로 `passthrough_pixels == 0` 검증이 보장된 색상 변형 시트/배경을 생성합니다.
+- **③ 수작업 미세 보정 경로 (선택)**:
+  - 로컬 SD 기반 워크플로우에서는 **SD 1.5 + PixelArtRedmond LoRA + ControlNet OpenPose**로 모션을 잡고 `Aseprite` 또는 `LibreSprite`에서 프레임별 도트를 미세 정리합니다. (SDXL은 픽셀 격자를 뭉개기 쉬우므로 지양)
 
 ### 4) 마법진 및 이펙트 (Godot 2D Shader)
 - 무거운 그림을 돌리지 말고, 아래와 같은 셰이더 코드로 텍스처를 실시간 회전시킵니다:
