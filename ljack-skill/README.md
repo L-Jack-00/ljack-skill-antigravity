@@ -1,8 +1,8 @@
 # 엘잭 스킬 (LJack Protocol)
-## 범용 런타임 하네스 엔지니어링 & 자율 에이전틱 개발 프로토콜 (v7.10.0)
+## 범용 런타임 하네스 엔지니어링 & 자율 에이전틱 개발 프로토콜 (v7.11.0)
 
 [![Antigravity Skill](https://img.shields.io/badge/Antigravity-Skill-blue.svg)](https://deepmind.google/technologies/antigravity/)
-[![Version](https://img.shields.io/badge/Version-7.10.0-green.svg)](#)
+[![Version](https://img.shields.io/badge/Version-7.11.0-green.svg)](#)
 [![License](https://img.shields.io/badge/License-Private-red.svg)](#)
 
 본 모듈은 AI 에이전트가 일반 소프트웨어(CLI, 데스크톱, API, 자동화 도구) 개발 시 사소한 기술 확인을 위해 중간에 멈추거나 스텁(Stub)으로 끝내지 않고,  
@@ -12,12 +12,12 @@
 > **스킬 경계**: 게임 개발 시에는 `ljack-game`(필요 시 `ljack-gamecode`)을 사용하며 본 스킬을 중복 호출하지 않습니다.
 
 > **⚠️ 버전 독립성 불변 원칙 (Version Independence Principle)**:  
-> 본 프로토콜의 버전(v7.10.0)과 대상 프로젝트(응용프로그램)의 자체 버전은 완전히 별개입니다.  
+> 본 프로토콜의 버전(v7.11.0)과 대상 프로젝트(응용프로그램)의 자체 버전은 완전히 별개입니다.  
 > 에이전트는 프로젝트 착수 시 절대로 스킬의 버전 번호를 대상 소프트웨어의 버전이나 파일명에 투영하지 않으며, 대상 소프트웨어 고유의 버전 로드맵(SemVer 기본값 `v1.0.0`)을 독립적으로 유지합니다.
 
 ---
 
-## 📂 저장소 및 모듈 구조 (v7.10.0)
+## 📂 저장소 및 모듈 구조 (v7.11.0)
 
 ```text
 ljack-skill/
@@ -26,7 +26,7 @@ ljack-skill/
 ├── scripts/                          # [내장 자동화 도구 및 린터]
 │   ├── harness_scaffolder.py         # 10대 기둥 골격 즉시 생성 (CLI, Desktop, API, Rust-Python Hybrid)
 │   ├── harness_doctor.py             # AST 정적 분석 기반 하네스 건강 점수(0~100) 및 핵심 진단
-│   ├── ux_copy_linter.py             # UI 표면 개발자 은어 및 주석 내 작업 메모 자동 스캔
+│   ├── ux_copy_linter.py             # UI 표면 개발자 은어, 주석 메모 및 --forbid-terms 클린룸 IP 금칙어 스캔
 │   ├── release_cleaner.py            # 배포 전 임시 로그 소거 및 아티팩트 청결화
 │   └── pixel_luminance_guard.py      # 오프스크린 1px 고휘도 테두리 및 알파 마스크 검증
 └── references/                       # [심화 도메인 레퍼런스]
@@ -77,10 +77,10 @@ rm -rf "$tempClone"
 4. **이벤트 기반 유휴 동결 및 비상정지 (Lifecycle & Safety Interlock)**: Busy-waiting 없는 이벤트 대기(`Event.wait`) 및 최우선 비상정지
 5. **다중 뷰 조작 일관성 및 상태 보존 (Interaction Invariance)**: 뷰 모드 간 단축키·좌표·선택 상태 보존
 6. **물리적 입력 자가 치유 & 저수준 훅 인터록 (Physical Input Safety)**: 비정상 종료 시 물리 키·마우스 전역 해제 가드 및 OS 훅 바인딩
-7. **릴리즈 청결화, 격리, 독자 중심 UX 카피 & 배포 자동화 (CD Rig)**: UI 은어 차단, 주석/README 독자 중심 3불 원칙, `_internal/` 격리 번들링, GitHub Release 자동화
+7. **릴리즈 청결화, 격리, SSOT 정합성, 클린룸 IP·UX 카피 & 스모크 테스트 (CD Rig)**: 데이터–설명 SSOT 정합성·비주얼 전용 리빌드 격리, UI 은어·외부 레퍼런스 IP 차단(`--forbid-terms`), 주석/README 독자 중심 3불 원칙, `_internal/` 격리 번들링, 최종 아카이브 CRC 및 패키징 바이너리 기동 스모크 테스트, GitHub Release 자동화
 8. **선제적 맹점 레이더 & 폐루프 타이밍 보정 (Closed-Loop Timing)**: 실시간 루프의 OS 타이머 드리프트 감산 보정 및 잠재 맹점 보고
-9. **[GUI] 비주얼 회귀 & 픽셀 휘도 감사 하네스 (Visual & Pixel Rig)**: 오프스크린 캡처를 통한 다크/라이트 테마 1px 휘도 린터
-10. **[GUI] 인터랙션 시퀀스 상태 검증 (Event Sequence Rig)**: 마우스 호버-드래그-팝업닫기-외부클릭 연속 조작 시퀀스 검증
+9. **[GUI] 비주얼 회귀, 캐시 동기화 & 픽셀 휘도 감사 하네스 (Visual & Pixel Rig)**: 오프스크린 캡처를 통한 다크/라이트 테마 1px 휘도 린터, 에셋 덮어쓰기 후 캐시 강제 재임포트, 최소/기본 해상도 한글 어절 줄바꿈 및 UI 스킨 통일 검증
+10. **[GUI] 인터랙션 시퀀스 & 2인칭 온보딩 검증 (Event Sequence & Onboarding Rig)**: 마우스 호버-드래그-팝업닫기-외부클릭 연속 조작 시퀀스 검증 및 초보자/숙련자 2인칭 관점 온보딩(1페이지 가이드·1개념=1용어) 검증
 
 ---
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-[LJack Protocol v7.5.0] UX Copy & Surface Integrity Linter
-===========================================================
-Scans source code, UI templates, dialogs, tooltips, and release notes
-for internal developer/harness/AI jargon and enforces user-friendly,
-feature-centric UX copy.
+[LJack Protocol v7.11.0] UX Copy, Clean-Room IP & Surface Integrity Linter
+========================================================================
+Scans source code, UI templates, dialogs, tooltips, docs, and release notes
+for internal developer/harness/AI jargon, temporal changelog shorthand, and
+optional forbidden external reference / third-party IP terms (--forbid-terms).
 
 Usage:
-    python ux_copy_linter.py <target_directory_or_file> [--strict]
+    python ux_copy_linter.py <target_directory_or_file> [--forbid-terms "RefA,RefB"]
 """
 
 import os
@@ -103,7 +103,7 @@ def audit_text(text, file_path, line_no=None, context_label=""):
             })
     return violations
 
-def scan_file(file_path):
+def scan_file(file_path, forbidden_terms=None):
     violations = []
     # Protocol spec files in ljack-skill/ljack-game define the terms themselves, so skip meta-audit
     norm_path = os.path.normpath(file_path).lower()
@@ -128,6 +128,17 @@ def scan_file(file_path):
                         key_name = f"{prefix}.{k}" if prefix else k
                         if isinstance(v, str):
                             violations.extend(audit_text(v, file_path, context_label=f"[{key_name}] {v}"))
+                            if forbidden_terms:
+                                v_lower = v.lower()
+                                for fterm in forbidden_terms:
+                                    if fterm and fterm in v_lower:
+                                        violations.append({
+                                            "file": file_path,
+                                            "line": None,
+                                            "context": f"[{key_name}] {v}",
+                                            "term": f"[Clean-Room IP] {fterm}",
+                                            "suggestion": "Remove external reference / third-party IP term"
+                                        })
                         elif isinstance(v, dict):
                             check_dict(v, key_name)
                 check_dict(data)
@@ -170,13 +181,28 @@ def scan_file(file_path):
                         "suggestion": suggestion
                     })
 
+        if forbidden_terms:
+            line_lower = line.lower()
+            for fterm in forbidden_terms:
+                if fterm and fterm in line_lower:
+                    violations.append({
+                        "file": file_path,
+                        "line": idx,
+                        "context": line_stripped,
+                        "term": f"[Clean-Room IP] {fterm}",
+                        "suggestion": "Remove external reference / third-party IP term from code, docs, UI, and release notes"
+                    })
+
     return violations
 
-def run_audit(target_dir):
+def run_audit(target_dir, forbidden_terms=None):
+    forbidden_terms = [t.strip().lower() for t in (forbidden_terms or []) if t.strip()]
     print("=" * 65)
-    print(" [LJack Protocol] UX Copy & Surface Integrity Linter")
+    print(" [LJack Protocol] UX Copy & Clean-Room IP Surface Linter")
     print("=" * 65)
     print(f"[*] Scanning path: {target_dir}")
+    if forbidden_terms:
+        print(f"[*] Clean-Room IP forbidden terms: {', '.join(forbidden_terms)}")
 
     all_violations = []
     total_files = 0
@@ -194,18 +220,18 @@ def run_audit(target_dir):
 
     for fpath in files_to_scan:
         total_files += 1
-        violations = scan_file(fpath)
+        violations = scan_file(fpath, forbidden_terms=forbidden_terms)
         all_violations.extend(violations)
 
     print(f"[*] Scanned {total_files} files.")
     print("-" * 65)
 
     if not all_violations:
-        print("[PASS] 0 UX Copy violations found. UI surfaces are 100% clean & user-friendly.")
+        print("[PASS] 0 UX Copy / Clean-Room IP violations found. Surfaces are 100% clean.")
         print("=" * 65)
         return 0
 
-    print(f"[FAIL] Found {len(all_violations)} UX Copy violation(s) in user-facing surfaces:")
+    print(f"[FAIL] Found {len(all_violations)} violation(s) in scanned surfaces:")
     for v in all_violations:
         loc = f"{v['file']}:{v['line']}" if v['line'] else v['file']
         print(f"\n- Location  : {loc}")
@@ -216,5 +242,10 @@ def run_audit(target_dir):
     return len(all_violations)
 
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else "."
-    sys.exit(run_audit(target))
+    parser = argparse.ArgumentParser(description="LJack UX Copy & Clean-Room IP Surface Linter")
+    parser.add_argument("target", nargs="?", default=".", help="Target directory or file to scan")
+    parser.add_argument("--forbid-terms", default="", help="Comma-separated external reference / IP terms to prohibit globally")
+    parser.add_argument("--strict", action="store_true", help="Exit non-zero on any violation (default behavior)")
+    args = parser.parse_args()
+    terms = [t.strip() for t in args.forbid_terms.split(",") if t.strip()]
+    sys.exit(run_audit(args.target, forbidden_terms=terms))
